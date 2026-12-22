@@ -907,6 +907,9 @@ a:hover {
 .search-result-meta {
   font-size: 0.7rem;
   color: var(--fg-3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
 }
 
 .search-result-cat {
@@ -1331,6 +1334,7 @@ body.tron-showroom .canvas-wrap canvas {
   align-items: center;
   gap: 0.65rem;
   min-width: 0;
+  overflow: hidden;
   padding: 0.45rem 0.55rem;
   text-align: left;
   background: var(--mg-control);
@@ -1361,11 +1365,13 @@ body.tron-showroom .canvas-wrap canvas {
 }
 
 .compared-copy {
+  flex: 1;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   min-width: 0;
-  gap: 0.08rem;
+  overflow: hidden;
+  gap: 0.1rem;
 }
 
 .compared-copy .vendor-tag {
@@ -1375,7 +1381,7 @@ body.tron-showroom .canvas-wrap canvas {
 .compared-copy strong {
   font-size: 0.84rem;
   font-weight: 600;
-  color: var(--fg);
+  color: var(--fg-1);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1384,7 +1390,12 @@ body.tron-showroom .canvas-wrap canvas {
 
 .compared-reason {
   font-size: 0.72rem;
+  font-weight: 400;
+  line-height: 1.3;
   color: var(--fg-3);
+  white-space: normal;
+  overflow-wrap: break-word;
+  max-width: 100%;
 }
 
 .compared-add {
