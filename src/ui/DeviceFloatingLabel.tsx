@@ -3,14 +3,22 @@ import type { VendorId } from '../data/types'
 import { vendorLabelTheme } from '../data/vendors'
 import { resolveTronShowroom, TRON } from '../theme/tronShowroom'
 
-/** Idle showroom pills use the model token so dense arcs stay readable. */
+/** Idle showroom pills stay compact while keeping brand/family context. */
 export function shortShowroomName(name: string): string {
-  const models = name.match(/\d{3,5}[A-Za-z]?/g)
-  if (!models || models.length === 0) return name
+  const cleaned = name.replace(/\s+Series$/i, '').trim()
+  if (cleaned.length <= 16) return cleaned
+  const models = cleaned.match(/\d{3,5}[A-Za-z]?/g)
+  if (!models || models.length === 0) {
+    return cleaned.slice(0, 15).trimEnd() + '…'
+  }
   const model = models[models.length - 1]
-  if (/kem|key exp/i.test(name)) return `${model} KEM`
-  if (/dect/i.test(name)) return `${model} DECT`
-  if (/conference/i.test(name)) return `${model} Conf`
+  if (/kem|key exp/i.test(cleaned)) return `${model} KEM`
+  if (/dect/i.test(cleaned)) return `${model} DECT`
+  if (/conference/i.test(cleaned)) return `${model} Conf`
+  const prefix = cleaned.split(/\s+/)[0]
+  if (prefix && !/\d/.test(prefix) && `${prefix} ${model}`.length <= 16) {
+    return `${prefix} ${model}`
+  }
   return model
 }
 

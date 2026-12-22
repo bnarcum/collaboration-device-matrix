@@ -5,6 +5,10 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+  schedule:
+    # Monthly catalog & link freshness check (1st of each month, 09:00 UTC)
+    - cron: '0 9 1 * *'
+  workflow_dispatch: {}
 
 jobs:
   verify:
@@ -28,6 +32,9 @@ jobs:
 
       - name: Verify brochure catalog coverage
         run: npm run verify:brochure
+
+      - name: Verify catalog freshness and partner platforms
+        run: npm run verify:freshness
 
       - name: Verify product URLs
         run: npm run verify:product-urls

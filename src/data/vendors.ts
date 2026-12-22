@@ -13,6 +13,8 @@ export interface VendorConfig {
   website: string
   primary: string
   secondary: string
+  /** YYYY-MM stamp of the last catalog review for this vendor. */
+  lastVerified: string
   disclaimer: string
   resourceLinks: VendorResourceLink[]
 }
@@ -25,6 +27,7 @@ export const VENDORS: Record<VendorId, VendorConfig> = {
       'https://www.cisco.com/c/en/us/products/collaboration-endpoints/index.html',
     primary: '#049FD9',
     secondary: '#004BAF',
+    lastVerified: '2026-10',
     disclaimer:
       'Specifications summarized from publicly available Cisco/Webex product documentation. This site is unaffiliated with Cisco.',
     resourceLinks: [
@@ -48,6 +51,7 @@ export const VENDORS: Record<VendorId, VendorConfig> = {
     website: 'https://www.logitech.com/en-us/business/video-conferencing.html',
     primary: '#00b8fc',
     secondary: '#0078d4',
+    lastVerified: '2026-12',
     disclaimer:
       'Specifications summarized from publicly available Logitech product documentation. This site is unaffiliated with Logitech.',
     resourceLinks: [
@@ -71,6 +75,7 @@ export const VENDORS: Record<VendorId, VendorConfig> = {
     website: 'https://www.poly.com/us/en/products/video-conferencing',
     primary: '#6161ff',
     secondary: '#0096d6',
+    lastVerified: '2026-12',
     disclaimer:
       'Specifications summarized from publicly available Poly product documentation. This site is unaffiliated with Poly (HP).',
     resourceLinks: [
@@ -94,6 +99,7 @@ export const VENDORS: Record<VendorId, VendorConfig> = {
     website: 'https://www.neat.no',
     primary: '#ffffff',
     secondary: '#a3a3a3',
+    lastVerified: '2026-12',
     disclaimer:
       'Specifications summarized from publicly available Neat product documentation. This site is unaffiliated with Neat.',
     resourceLinks: [
@@ -104,8 +110,8 @@ export const VENDORS: Record<VendorId, VendorConfig> = {
         icon: '⊞',
       },
       {
-        label: 'Neat App ↗',
-        url: 'https://www.neat.no/neat-app/',
+        label: 'Neat Pulse ↗',
+        url: 'https://neat.no/pulse/',
         meta: 'Device management',
         icon: '⌗',
       },
@@ -139,7 +145,7 @@ export function vendorLabelTheme(
   }
   return {
     background: primary,
-    color: VENDOR_LABEL_ON_PRIMARY,
+    color: vendorId === 'poly' ? '#ffffff' : VENDOR_LABEL_ON_PRIMARY,
     border: vendorId === 'neat' ? secondary : primary,
   }
 }

@@ -1,4 +1,5 @@
 import { CISCO_DEVICE_PLATFORMS } from './ciscoPlatforms'
+import { PARTNER_DEVICE_PLATFORMS } from './partnerPlatforms'
 import type {
   Device,
   DevicePlatforms,
@@ -32,12 +33,13 @@ export const MEETING_PLATFORM_ORDER: MeetingPlatformId[] = [
 
 export const PLATFORM_LEVEL_LABELS: Record<PlatformSupportLevel, string> = {
   native: 'Native (RoomOS / Webex)',
-  mtr: 'Teams Rooms native (MDEP)',
+  mtr: 'Teams Rooms native',
   'teams-panel': 'Teams Panel',
   'teams-console': 'Teams Rooms Console',
   vimt: 'Teams interop (VIMT/CVI)',
-  'zoom-native': 'Zoom app (guest & signed-in)',
+  'zoom-native': 'Zoom Rooms / native app',
   'zoom-sip': 'Zoom SIP / CRC interop',
+  'meet-native': 'Google Meet native',
   guest: 'Guest join',
   app: 'Client app (phone / headset / USB)',
 }
@@ -50,7 +52,7 @@ const PRIMARY_FILTER_LEVELS: Record<
   webex: ['native'],
   teams: ['mtr', 'teams-panel', 'teams-console'],
   zoom: ['zoom-native'],
-  google: ['guest'],
+  google: ['meet-native', 'guest'],
 }
 
 /** Additional levels when “Include interop & client apps” is on. */
@@ -77,11 +79,14 @@ function deviceCorpus(d: Device): string {
     .toLowerCase()
 }
 
-/** Resolve structured platforms: device field → Cisco map → text inference. */
+/** Resolve structured platforms: device field → Cisco/Partner map → text inference. */
 export function devicePlatforms(d: Device): DevicePlatforms {
   if (d.platforms && Object.keys(d.platforms).length > 0) return d.platforms
   if (d.vendorId === 'cisco' && CISCO_DEVICE_PLATFORMS[d.id]) {
     return CISCO_DEVICE_PLATFORMS[d.id]
+  }
+  if (d.id in PARTNER_DEVICE_PLATFORMS) {
+    return PARTNER_DEVICE_PLATFORMS[d.id]
   }
   return inferPlatformsFromText(d)
 }

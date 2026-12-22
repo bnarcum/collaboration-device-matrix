@@ -5,7 +5,7 @@ import {
   devicesForVendors,
   normalizeVendorSelection,
 } from './data/catalog'
-import { ModeViewport } from './components/ModeViewport'
+import { ModeViewport, type ViewMode } from './components/ModeViewport'
 import {
   CATEGORY_LABELS,
   CATEGORY_ORDER,
@@ -54,7 +54,6 @@ function embedDefaultShowroomFocus(): ShowroomFocusMode {
   if (typeof window === 'undefined') return 'ring'
   const params = new URLSearchParams(window.location.search)
   if (params.get('embed') !== 'cpn') return 'ring'
-  // Portfolio embed uses the full showroom floor by default; hero carousel is opt-in only.
   if (params.get('camera') === 'hero') return 'hero'
   return 'ring'
 }
@@ -67,13 +66,12 @@ const showroomFocusCodec: UrlCodec<ShowroomFocusMode> = {
   serialize: (v) => (v === 'hero' ? null : v),
 }
 
-type Mode = 'showroom' | 'showcase'
-const MODES: readonly Mode[] = ['showroom', 'showcase']
+const MODES: readonly ViewMode[] = ['showroom', 'showcase', 'matrix']
 
-const modeCodec: UrlCodec<Mode> = {
+const modeCodec: UrlCodec<ViewMode> = {
   parse: (raw) => {
     if (raw === 'finder') return 'showcase'
-    if (raw && (MODES as readonly string[]).includes(raw)) return raw as Mode
+    if (raw && (MODES as readonly string[]).includes(raw)) return raw as ViewMode
     return 'showroom'
   },
   serialize: (v) => (v === 'showroom' ? null : v),
@@ -81,7 +79,7 @@ const modeCodec: UrlCodec<Mode> = {
 
 const DEFAULT_VENDORS: VendorId[] = ['cisco']
 
-const MAX_COMPARE = 3
+const MAX_COMPARE = 4
 
 const DEVICES_BY_ID = new Map(DEVICES.map((d) => [d.id, d]))
 
@@ -91,10 +89,29 @@ const EMBED_MODE =
   typeof window !== 'undefined' &&
   new URLSearchParams(window.location.search).get('embed') === 'cpn'
 
+const HINT_STORAGE_KEY = 'cdm-showroom-hint-dismissed'
+
 export default function App() {
   const { enabled: tronEnabled, toggle: toggleTron } = useTronShowroom()
   const [tronToast, setTronToast] = useState<string | null>(null)
+  const [showroomHintOpen, setShowroomHintOpen] = useState<boolean>(() => {
+    if (typeof window === 'undefined' || EMBED_MODE) return false
+    try {
+      return window.localStorage.getItem(HINT_STORAGE_KEY) !== '1'
+    } catch {
+      return true
+    }
+  })
   const titleClickRef = useRef({ count: 0, timer: 0 as ReturnType<typeof setTimeout> | 0 })
+
+  const dismissShowroomHint = useCallback(() => {
+    setShowroomHintOpen(false)
+    try {
+      window.localStorage.setItem(HINT_STORAGE_KEY, '1')
+    } catch {
+      /* ignore storage errors */
+    }
+  }, [])
 
   const onTitleClick = useCallback(() => {
     primeTronAudio()
@@ -113,12 +130,13 @@ export default function App() {
       window.setTimeout(() => setTronToast(null), 2200)
     }
   }, [toggleTron, tronEnabled])
+
   const [selectedVendors, setSelectedVendors] = useUrlState<VendorId[]>(
     'vendor',
     DEFAULT_VENDORS,
     vendorSelectionCodec(VENDOR_ORDER, DEFAULT_VENDORS),
   )
-  const [mode, setMode] = useUrlState<Mode>(
+  const [mode, setMode] = useUrlState<ViewMode>(
     'view',
     'showroom',
     modeCodec,
@@ -178,6 +196,14 @@ export default function App() {
       serialize: (v) => (v ? '1' : null),
     },
   )
+  const [hideLegacy, setHideLegacy] = useUrlState<boolean>(
+    'currentOnly',
+    false,
+    {
+      parse: (raw) => raw === '1',
+      serialize: (v) => (v ? '1' : null),
+    },
+  )
 
   const catalog = useMemo(
     () => devicesForVendors(selectedVendors),
@@ -191,16 +217,19 @@ export default function App() {
     [selectedVendors],
   )
 
-  const toggleVendor = useCallback((v: VendorId) => {
-    setSelectedVendors((prev) => {
-      const norm = normalizeVendorSelection(prev, VENDOR_ORDER)
-      if (norm.includes(v)) {
-        const next = norm.filter((id) => id !== v)
-        return next.length === 0 ? norm : next
-      }
-      return normalizeVendorSelection([...norm, v], VENDOR_ORDER)
-    })
-  }, [setSelectedVendors])
+  const toggleVendor = useCallback(
+    (v: VendorId) => {
+      setSelectedVendors((prev) => {
+        const norm = normalizeVendorSelection(prev, VENDOR_ORDER)
+        if (norm.includes(v)) {
+          const next = norm.filter((id) => id !== v)
+          return next.length === 0 ? norm : next
+        }
+        return normalizeVendorSelection([...norm, v], VENDOR_ORDER)
+      })
+    },
+    [setSelectedVendors],
+  )
 
   const toggleAllVendors = useCallback(() => {
     setSelectedVendors((prev) => {
@@ -214,18 +243,21 @@ export default function App() {
     setSelectedVendors([...DEFAULT_VENDORS])
   }, [setSelectedVendors])
 
-  const ciscoInSelection = selectedVendors.includes('cisco')
-
-  const togglePlatform = useCallback((p: MeetingPlatformId) => {
-    setSelectedPlatforms((prev) => {
-      if (prev.includes(p)) return prev.filter((id) => id !== p)
-      return [...prev, p]
-    })
-  }, [setSelectedPlatforms])
+  const togglePlatform = useCallback(
+    (p: MeetingPlatformId) => {
+      setSelectedPlatforms((prev) => {
+        if (prev.includes(p)) return prev.filter((id) => id !== p)
+        return [...prev, p]
+      })
+    },
+    [setSelectedPlatforms],
+  )
 
   const toggleAllPlatforms = useCallback(() => {
     setSelectedPlatforms((prev) =>
-      prev.length === MEETING_PLATFORM_ORDER.length ? [] : [...MEETING_PLATFORM_ORDER],
+      prev.length === MEETING_PLATFORM_ORDER.length
+        ? []
+        : [...MEETING_PLATFORM_ORDER],
     )
   }, [setSelectedPlatforms])
 
@@ -249,12 +281,6 @@ export default function App() {
     })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
-
-  useEffect(() => {
-    if (selectedId && !catalog.some((d) => d.id === selectedId)) {
-      setSelectedId(null)
-    }
-  }, [catalog, selectedId, setSelectedId])
 
   const enterEmbedRing = useCallback(() => {
     setShowroomFocus('ring')
@@ -317,14 +343,6 @@ export default function App() {
     document.body.classList.toggle('showroom-mode', mode === 'showroom')
     return () => document.body.classList.remove('showroom-mode')
   }, [mode])
-
-  useEffect(() => {
-    const catalogIds = new Set(catalog.map((d) => d.id))
-    setCompareIds((prev) => {
-      const next = prev.filter((id) => catalogIds.has(id))
-      return next.length === prev.length ? prev : next
-    })
-  }, [catalog, setCompareIds])
 
   const selected: Device | null = useMemo(
     () => (selectedId ? DEVICES_BY_ID.get(selectedId) ?? null : null),
@@ -406,26 +424,49 @@ export default function App() {
     }
   }, [roomSize, finderForRaw, finderNeedRaw])
 
-  const visibleDevices = useMemo(() => {
-    const byCategory =
-      filter === 'all'
-        ? catalog
-        : catalog.filter((d) => d.category === filter)
-    if (!ciscoInSelection || selectedPlatforms.length === 0) {
-      return byCategory
-    }
+  /** Filtered by vendor, lifecycle, and meeting platforms (before category chip). */
+  const preCategoryDevices = useMemo(() => {
+    const byLifecycle = hideLegacy
+      ? catalog.filter(
+          (d) => d.lifecycle !== 'superseded' && d.lifecycle !== 'eos',
+        )
+      : catalog
+    if (selectedPlatforms.length === 0) return byLifecycle
     return filterDevicesByPlatform(
-      byCategory,
+      byLifecycle,
       selectedPlatforms,
       platformInterop,
     )
-  }, [
-    catalog,
-    filter,
-    ciscoInSelection,
-    selectedPlatforms,
-    platformInterop,
-  ])
+  }, [catalog, hideLegacy, selectedPlatforms, platformInterop])
+
+  const categoryCounts = useMemo(() => {
+    const counts: Record<Category | 'all', number> = {
+      all: preCategoryDevices.length,
+      room: 0,
+      desk: 0,
+      phone: 0,
+      headset: 0,
+      peripheral: 0,
+      camera: 0,
+    }
+    for (const d of preCategoryDevices) {
+      counts[d.category] += 1
+    }
+    return counts
+  }, [preCategoryDevices])
+
+  const hasLegacyInCatalog = useMemo(
+    () =>
+      catalog.some(
+        (d) => d.lifecycle === 'superseded' || d.lifecycle === 'eos',
+      ),
+    [catalog],
+  )
+
+  const visibleDevices = useMemo(() => {
+    if (filter === 'all') return preCategoryDevices
+    return preCategoryDevices.filter((d) => d.category === filter)
+  }, [preCategoryDevices, filter])
 
   const aisleDevices = useMemo(() => {
     if (!finderComplete || !finderState.roomSize) return visibleDevices
@@ -445,9 +486,17 @@ export default function App() {
 
   const selectDevice = useCallback(
     (d: Device | null) => {
+      if (d) {
+        // Auto-enable the device's vendor if selected via cross-vendor search or drawer peer.
+        setSelectedVendors((prev) =>
+          prev.includes(d.vendorId)
+            ? prev
+            : normalizeVendorSelection([...prev, d.vendorId], VENDOR_ORDER),
+        )
+      }
       setSelectedId(d?.id ?? null)
     },
-    [setSelectedId],
+    [setSelectedId, setSelectedVendors],
   )
 
   const toggleCompare = useCallback(
@@ -492,7 +541,7 @@ export default function App() {
     () => [
       {
         label: 'Source Document',
-        meta: 'October 2026 · PDF',
+        meta: `Cisco · verified ${VENDORS.cisco.lastVerified} · PDF`,
         url: 'https://www.webex.com/content/dam/wbx/us/documents/pdf/Collaboration_Device_Product_Matrix_Brochure.pdf',
         icon: '⤓',
       },
@@ -520,7 +569,7 @@ export default function App() {
           ? [
               {
                 label: link.label.replace(/\s*↗$/, ''),
-                meta: VENDORS[v].name,
+                meta: `${VENDORS[v].name} · verified ${VENDORS[v].lastVerified}`,
                 url: link.url,
                 icon: link.icon,
               },
@@ -567,7 +616,7 @@ export default function App() {
       if (e.metaKey || e.ctrlKey || e.altKey) return
       if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return
       if (!selected) return
-      const peers = catalog.filter((d) => d.category === selected.category)
+      const peers = preCategoryDevices.filter((d) => d.category === selected.category)
       if (peers.length === 0) return
       const idx = peers.findIndex((d) => d.id === selected.id)
       if (idx < 0) return
@@ -578,7 +627,16 @@ export default function App() {
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [selected, selectDevice, compareOpen, setCompareOpen, catalog, finderPanelOpen, finderState.step, clearFinder])
+  }, [
+    selected,
+    selectDevice,
+    compareOpen,
+    setCompareOpen,
+    preCategoryDevices,
+    finderPanelOpen,
+    finderState.step,
+    clearFinder,
+  ])
 
   return (
     <>
@@ -597,185 +655,241 @@ export default function App() {
             : undefined
         }
       >
-      <header className="topbar">
-        <div className="topbar-primary">
-        <div className="brand">
-          <div className="brand-logo" aria-hidden>
-            ⩕
-          </div>
-          <div>
-            <div
-              className="brand-title brand-title--easter"
-              role="button"
-              tabIndex={0}
-              title="Collaboration Device Matrix"
-              onClick={onTitleClick}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' || e.key === ' ') onTitleClick()
-              }}
-            >
-              Collaboration Device Matrix
+        <header className="topbar">
+          <div className="topbar-primary">
+            <div className="brand">
+              <div className="brand-logo" aria-hidden>
+                ⩕
+              </div>
+              <div>
+                <div
+                  className="brand-title brand-title--easter"
+                  role="button"
+                  tabIndex={0}
+                  title="Collaboration Device Matrix"
+                  onClick={onTitleClick}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') onTitleClick()
+                  }}
+                >
+                  Collaboration Device Matrix
+                </div>
+                <div className="brand-sub">
+                  Cisco · compare Logitech, Poly &amp; Neat
+                </div>
+              </div>
             </div>
-            <div className="brand-sub">
-              Cisco · compare Logitech, Poly &amp; Neat
-            </div>
-          </div>
-        </div>
-        <SearchBar devices={catalog} onSelect={(d) => selectDevice(d)} />
-        <nav className="mode-switch mg-segmented" aria-label="View mode">
-          <button
-            data-active={mode === 'showroom' ? 'true' : 'false'}
-            onClick={() => {
-              if (selected) setFilter(selected.category)
-              setMode('showroom')
-            }}
-          >
-            Showroom
-          </button>
-          <button
-            data-active={mode === 'showcase' ? 'true' : 'false'}
-            onClick={() => setMode('showcase')}
-          >
-            Aisle
-          </button>
-        </nav>
-        <ResourcesMenu items={resourceItems} />
-        </div>
-        <div className="topbar-toolbar">
-        <nav className="vendor-switch mg-segmented" role="group" aria-label="Manufacturers">
-          {VENDOR_ORDER.map((v) => {
-            const on = selectedVendors.includes(v)
-            return (
+            <SearchBar
+              devices={DEVICES}
+              activeVendors={selectedVendors}
+              onSelect={(d) => selectDevice(d)}
+            />
+            <nav className="mode-switch mg-segmented" aria-label="View mode">
               <button
-                key={v}
                 type="button"
-                data-active={on ? 'true' : 'false'}
-                aria-pressed={on}
-                onClick={() => toggleVendor(v)}
+                data-active={mode === 'showroom' ? 'true' : 'false'}
+                onClick={() => {
+                  if (selected) setFilter(selected.category)
+                  setMode('showroom')
+                }}
               >
-                {VENDOR_LABELS[v]}
+                Showroom
               </button>
-            )
-          })}
-          <button
-            type="button"
-            className="vendor-switch-all"
-            data-active={allVendorsSelected ? 'true' : 'false'}
-            aria-pressed={allVendorsSelected}
-            title={
-              allVendorsSelected
-                ? 'Show Cisco only'
-                : 'Select all manufacturers'
-            }
-            onClick={toggleAllVendors}
-          >
-            All
-          </button>
-          <button
-            type="button"
-            className="vendor-switch-reset"
-            title="Reset to Cisco only"
-            onClick={resetVendors}
-          >
-            Reset
-          </button>
-        </nav>
-        {ciscoInSelection && (
-          <PlatformSwitch
-            selected={selectedPlatforms}
-            includeInterop={platformInterop}
-            onToggle={togglePlatform}
-            onToggleAll={toggleAllPlatforms}
-            onIncludeInteropChange={setPlatformInterop}
-          />
-        )}
-        </div>
-      </header>
-
-      <div className="canvas-wrap">
-        <ModeViewport
-          key={tronEnabled ? 'showroom-tron' : 'showroom-celestial'}
-          mode={mode}
-          visibleDevices={mode === 'showcase' ? aisleDevices : visibleDevices}
-          selected={selected}
-          onSelect={(d) => selectDevice(d)}
-          filter={filter}
-          showroomFocus={showroomFocus}
-        />
-
-        <div className="overlay">
-          {mode === 'showroom' && (
-            <Filters
-              value={filter}
-              onChange={setFilter}
-            />
-          )}
-          {EMBED_MODE && mode === 'showroom' && showroomFocus === 'hero' && selected && (
-            <button
-              type="button"
-              className="embed-showroom-expand"
-              onClick={enterEmbedRing}
+              <button
+                type="button"
+                data-active={mode === 'showcase' ? 'true' : 'false'}
+                onClick={() => setMode('showcase')}
+              >
+                Aisle
+              </button>
+              <button
+                type="button"
+                data-active={mode === 'matrix' ? 'true' : 'false'}
+                onClick={() => setMode('matrix')}
+              >
+                Matrix
+              </button>
+            </nav>
+            <ResourcesMenu items={resourceItems} />
+          </div>
+          <div className="topbar-toolbar">
+            <nav
+              className="vendor-switch mg-segmented"
+              role="group"
+              aria-label="Manufacturers"
             >
-              Explore full showroom
-            </button>
-          )}
-          {mode === 'showcase' && (
-            <AisleToolbar
-              filter={filter}
-              onFilterChange={setFilter}
-              onFindDevices={openFinder}
-              finderActive={finderComplete}
-              onClearFinder={clearFinder}
+              {VENDOR_ORDER.map((v) => {
+                const on = selectedVendors.includes(v)
+                return (
+                  <button
+                    key={v}
+                    type="button"
+                    data-active={on ? 'true' : 'false'}
+                    aria-pressed={on}
+                    onClick={() => toggleVendor(v)}
+                  >
+                    {VENDOR_LABELS[v]}
+                  </button>
+                )
+              })}
+              <button
+                type="button"
+                className="vendor-switch-all"
+                data-active={allVendorsSelected ? 'true' : 'false'}
+                aria-pressed={allVendorsSelected}
+                title={
+                  allVendorsSelected
+                    ? 'Show Cisco only'
+                    : 'Select all manufacturers'
+                }
+                onClick={toggleAllVendors}
+              >
+                All
+              </button>
+              <button
+                type="button"
+                className="vendor-switch-reset"
+                title="Reset to Cisco only"
+                onClick={resetVendors}
+              >
+                Reset
+              </button>
+            </nav>
+            <PlatformSwitch
+              selected={selectedPlatforms}
+              includeInterop={platformInterop}
+              onToggle={togglePlatform}
+              onToggleAll={toggleAllPlatforms}
+              onIncludeInteropChange={setPlatformInterop}
             />
-          )}
-          {(finderPanelOpen && finderState.step < 3) || finderComplete ? (
-            <Suspense fallback={null}>
-              <FinderOverlay state={finderState} setState={setFinderState} />
-            </Suspense>
-          ) : null}
-          <CompareTray
+            {hasLegacyInCatalog && (
+              <label
+                className="lifecycle-toggle"
+                title="Hide superseded and End-of-Sale devices"
+              >
+                <input
+                  type="checkbox"
+                  role="switch"
+                  className="mg-switch"
+                  checked={hideLegacy}
+                  onChange={(e) => setHideLegacy(e.target.checked)}
+                />
+                <span>Current only</span>
+              </label>
+            )}
+          </div>
+        </header>
+
+        <div className="canvas-wrap">
+          <ModeViewport
+            key={tronEnabled ? 'showroom-tron' : 'showroom-celestial'}
+            mode={mode}
+            visibleDevices={mode === 'showcase' ? aisleDevices : visibleDevices}
+            selected={selected}
+            onSelect={(d) => selectDevice(d)}
+            filter={filter}
+            showroomFocus={showroomFocus}
+            compareIds={compareIds}
+            canAddCompare={compare.length < MAX_COMPARE}
+            onToggleCompare={toggleCompare}
+          />
+
+          <div className="overlay">
+            {(mode === 'showroom' || mode === 'matrix') && (
+              <Filters
+                value={filter}
+                counts={categoryCounts}
+                onChange={setFilter}
+              />
+            )}
+            {mode === 'showroom' && showroomHintOpen && (
+              <div className="showroom-hint" role="note">
+                <span>Drag to orbit · Scroll to zoom · ←/→ switch device</span>
+                <button
+                  type="button"
+                  className="showroom-hint-close"
+                  aria-label="Dismiss navigation hint"
+                  onClick={dismissShowroomHint}
+                >
+                  ✕
+                </button>
+              </div>
+            )}
+            {EMBED_MODE &&
+              mode === 'showroom' &&
+              showroomFocus === 'hero' &&
+              selected && (
+                <button
+                  type="button"
+                  className="embed-showroom-expand"
+                  onClick={enterEmbedRing}
+                >
+                  Explore full showroom
+                </button>
+              )}
+            {mode === 'showcase' && (
+              <AisleToolbar
+                filter={filter}
+                counts={categoryCounts}
+                onFilterChange={setFilter}
+                onFindDevices={openFinder}
+                finderActive={finderComplete}
+                onClearFinder={clearFinder}
+              />
+            )}
+            {mode === 'showcase' &&
+            ((finderPanelOpen && finderState.step < 3) || finderComplete) ? (
+              <Suspense fallback={null}>
+                <FinderOverlay state={finderState} setState={setFinderState} />
+              </Suspense>
+            ) : null}
+            <CompareTray
+              items={compare}
+              maxCompare={MAX_COMPARE}
+              onRemove={(d) => toggleCompare(d)}
+              onOpen={(d) => selectDevice(d)}
+              onCompareAll={() => setCompareOpen(true)}
+            />
+          </div>
+
+          <DeviceDrawer
+            device={selected}
+            catalog={DEVICES}
+            onClose={() => selectDevice(null)}
+            onSelect={(d) => selectDevice(d)}
+            inCompare={!!selected && compare.some((c) => c.id === selected.id)}
+            compareIds={compareIds}
+            canAddCompare={compare.length < MAX_COMPARE}
+            onToggleCompare={toggleCompare}
+          />
+
+          <CompareModal
             items={compare}
+            open={compareOpen}
+            onClose={() => setCompareOpen(false)}
             onRemove={(d) => toggleCompare(d)}
-            onOpen={(d) => selectDevice(d)}
-            onCompareAll={() => setCompareOpen(true)}
           />
         </div>
-
-        <DeviceDrawer
-          device={selected}
-          catalog={catalog}
-          onClose={() => selectDevice(null)}
-          onSelect={(d) => selectDevice(d)}
-          inCompare={!!selected && compare.some((c) => c.id === selected.id)}
-          compareIds={compareIds}
-          canAddCompare={compare.length < MAX_COMPARE}
-          onToggleCompare={toggleCompare}
-        />
-
-        <CompareModal
-          items={compare}
-          open={compareOpen}
-          onClose={() => setCompareOpen(false)}
-        />
       </div>
-    </div>
-    {tronToast && (
-      <div className="tron-toast" role="status" aria-live="polite">
-        {tronToast}
-      </div>
-    )}
+      {tronToast && (
+        <div className="tron-toast" role="status" aria-live="polite">
+          {tronToast}
+        </div>
+      )}
     </>
   )
 }
 
 function AisleToolbar({
   filter,
+  counts,
   onFilterChange,
   onFindDevices,
   finderActive,
   onClearFinder,
 }: {
   filter: Category | 'all'
+  counts: Record<Category | 'all', number>
   onFilterChange: (c: Category | 'all') => void
   onFindDevices: () => void
   finderActive: boolean
@@ -797,17 +911,19 @@ function AisleToolbar({
         </button>
       )}
       <span className="aisle-toolbar-divider" aria-hidden="true" />
-      <Filters value={filter} onChange={onFilterChange} inline />
+      <Filters value={filter} counts={counts} onChange={onFilterChange} inline />
     </div>
   )
 }
 
 function Filters({
   value,
+  counts,
   onChange,
   inline = false,
 }: {
   value: Category | 'all'
+  counts: Record<Category | 'all', number>
   onChange: (c: Category | 'all') => void
   inline?: boolean
 }) {
@@ -818,18 +934,22 @@ function Filters({
       aria-label={inline ? undefined : 'Category filter'}
     >
       <button
+        type="button"
         data-active={value === 'all' ? 'true' : 'false'}
         onClick={() => onChange('all')}
       >
         All
+        <span className="filter-count">{counts.all}</span>
       </button>
       {CATEGORY_ORDER.map((c) => (
         <button
           key={c}
+          type="button"
           data-active={value === c ? 'true' : 'false'}
           onClick={() => onChange(c)}
         >
           {CATEGORY_LABELS[c]}
+          <span className="filter-count">{counts[c]}</span>
         </button>
       ))}
     </div>

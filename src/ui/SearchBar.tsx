@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNarrowViewport } from '../hooks/useNarrowViewport'
-import type { Device } from '../data/types'
+import type { Device, VendorId } from '../data/types'
 import { CATEGORY_LABELS, VENDOR_LABELS } from '../data/types'
 
 interface Props {
   devices: Device[]
+  activeVendors?: readonly VendorId[]
   onSelect: (d: Device) => void
 }
 
@@ -16,41 +17,57 @@ interface ScoredResult {
 const MAX_RESULTS = 8
 
 /**
- * Lightweight in-process fuzzy matcher. We avoid pulling in a search lib by
- * scoring on (a) exact substring matches per field (1.0 each) and
- * (b) per-word matches (0.5 each). The fields we look at are intentionally
- * narrow — name/family/formFactor/tagline/highlights/useCases — to keep
- * results predictable as the catalog grows.
+ * Lightweight in-process fuzzy matcher across name, vendor, specs,
+ * connectivity, and software so queries like "logitech", "poe", "anc",
+ * or "teams" surface relevant hardware across all vendors.
  */
 function score(query: string, d: Device): number {
   const q = query.trim().toLowerCase()
   if (q.length === 0) return 0
-  const fields: string[] = [
+  const primaryFields: string[] = [
     d.name,
+    VENDOR_LABELS[d.vendorId],
     d.family,
     d.formFactor,
     d.tagline,
     ...(d.highlights ?? []),
     ...(d.useCases ?? []),
   ].map((s) => (s ?? '').toLowerCase())
+  const specFields: string[] = [
+    d.display ?? '',
+    d.camera ?? '',
+    d.audio ?? '',
+    ...(d.connectivity ?? []),
+    ...(d.software ?? []),
+  ].map((s) => s.toLowerCase())
+
   let s = 0
-  for (const f of fields) {
+  for (const f of primaryFields) {
     if (f.includes(q)) s += 1
+  }
+  for (const f of specFields) {
+    if (f.includes(q)) s += 0.65
   }
   const words = q.split(/\s+/).filter((w) => w.length >= 2)
   if (words.length > 0) {
-    for (const f of fields) {
+    for (const f of primaryFields) {
       for (const w of words) {
         if (f.includes(w)) s += 0.5
       }
     }
+    for (const f of specFields) {
+      for (const w of words) {
+        if (f.includes(w)) s += 0.3
+      }
+    }
   }
-  // Bias name-prefix matches a hair higher so "boa" → Board first.
-  if (d.name.toLowerCase().startsWith(q)) s += 0.75
+  // Bias name-prefix matches higher so "boa" → Board first.
+  if (d.name.toLowerCase().startsWith(q)) s += 1.0
+  if (d.lifecycle === 'superseded' || d.lifecycle === 'eos') s *= 0.85
   return s
 }
 
-export function SearchBar({ devices, onSelect }: Props) {
+export function SearchBar({ devices, activeVendors, onSelect }: Props) {
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
   const [active, setActive] = useState(0)
@@ -192,9 +209,20 @@ export function SearchBar({ devices, onSelect }: Props) {
               onClick={() => commit(r.device)}
             >
               <div className="search-result-text">
-                <div className="search-result-name">{r.device.name}</div>
+                <div className="search-result-name">
+                  {r.device.name}
+                  {r.device.lifecycle && r.device.lifecycle !== 'current' && (
+                    <span className="lifecycle-pill" data-lifecycle={r.device.lifecycle}>
+                      {r.device.lifecycle === 'eos' ? 'EoS' : r.device.lifecycle}
+                    </span>
+                  )}
+                </div>
                 <div className="search-result-meta">
+                  <span className="vendor-dot" data-vendor={r.device.vendorId} aria-hidden />
                   {VENDOR_LABELS[r.device.vendorId]} · {r.device.family}
+                  {activeVendors && !activeVendors.includes(r.device.vendorId) && (
+                    <span className="search-result-enable"> · enables vendor</span>
+                  )}
                 </div>
               </div>
               <span className="search-result-cat">

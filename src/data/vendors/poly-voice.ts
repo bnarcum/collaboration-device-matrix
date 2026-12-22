@@ -1,7 +1,6 @@
 import type { Device } from '../types'
 
 const SURFACE = '#2d2d35'
-const HP = 'https://www.hp.com/content/dam/sites/worldwide/poly'
 
 /** Poly desk phones, conference phones, and headsets (HP/Poly voice portfolio). */
 export const POLY_VOICE_DEVICES: Device[] = [
@@ -302,6 +301,7 @@ export const POLY_VOICE_DEVICES: Device[] = [
     audio: 'Beamforming mics · Acoustic Clarity',
     connectivity: ['USB', 'Bluetooth', 'Ethernet (via USB-C adapter)'],
     software: ['Poly Lens', 'Microsoft Teams', 'Zoom'],
+    lifecycle: 'superseded',
     colors: ['carbon'],
     surface: SURFACE,
     shape: 'conference-phone',
@@ -327,6 +327,7 @@ export const POLY_VOICE_DEVICES: Device[] = [
     audio: 'Beamforming mics · stereo speakers',
     connectivity: ['USB', 'HDMI', 'Bluetooth', 'Ethernet'],
     software: ['Poly Lens', 'Microsoft Teams', 'Zoom'],
+    lifecycle: 'superseded',
     colors: ['carbon'],
     surface: SURFACE,
     shape: 'conference-phone',
@@ -352,6 +353,7 @@ export const POLY_VOICE_DEVICES: Device[] = [
     audio: 'Premium mic array · high-output speakers',
     connectivity: ['USB', 'HDMI', 'Bluetooth', 'Ethernet'],
     software: ['Poly Lens', 'Microsoft Teams', 'Zoom'],
+    lifecycle: 'superseded',
     colors: ['carbon'],
     surface: SURFACE,
     shape: 'conference-phone',
@@ -501,6 +503,7 @@ export const POLY_VOICE_DEVICES: Device[] = [
     audio: 'Stereo · ANC · Aware mode',
     connectivity: ['Bluetooth', 'USB adapter'],
     software: ['Poly Lens', 'Microsoft Teams', 'Zoom'],
+    lifecycle: 'superseded',
     colors: ['carbon'],
     surface: SURFACE,
     shape: 'headset-over-ear',
@@ -582,28 +585,3 @@ export const POLY_VOICE_DEVICES: Device[] = [
     size: [0.2, 0.19, 0.08],
   },
 ]
-
-/** Official HP DAM hero URLs for `import-product-images.py`. */
-export const POLY_VOICE_IMAGE_SOURCES: Record<string, string> = {
-  'poly-edge-b10': `${HP}/desk-phones/edge-b-series/Poly-Edge-B10-Desktop.png`,
-  'poly-edge-b20': `${HP}/desk-phones/edge-b-series/Poly-Edge-B20-Desktop.png`,
-  'poly-edge-b30': `${HP}/desk-phones/edge-b-series/Poly-Edge-B30-Desktop.png`,
-  'poly-edge-e100': `${HP}/desk-phones/Poly%20Edge%20E100_E220@2x.png`,
-  'poly-edge-e350': `${HP}/desk-phones/Poly%20Edge%20E300%20Series@2x.png`,
-  'poly-edge-e550': `${HP}/desk-phones/Poly%20Edge%20E500%20Series@2x.png`,
-  'poly-ccx-400': `${HP}/phones/Poly_CCX_400_Card@2x.jpg`,
-  'poly-ccx-505': `${HP}/phones/Poly_ccx_505@2x.jpg`,
-  'poly-ccx-600': `${HP}/desk-phones/ccx-600/PolyCCX600_Desktop.png`,
-  'poly-ccx-700': `${HP}/desk-phones/CCX%20700@2x.png`,
-  'poly-trio-c60': `${HP}/phones/Poly_trio_c60@2x.jpg`,
-  'poly-trio-8300': `${HP}/phones/Poly_trio_8300@2x.jpg`,
-  'poly-trio-8500': `${HP}/phones/Poly_trio_8800@2x.jpg`,
-  'poly-trio-8800': `${HP}/phones/Poly_trio_8800@2x.jpg`,
-  'poly-blackwire-5200': `${HP}/headsets/Poly_blackwire_5200_series_desktop@2x.jpg`,
-  'poly-blackwire-8225': `${HP}/headsets/Poly_blackwire_8225_desktop@2x.jpg`,
-  'poly-voyager-4300': `${HP}/headsets/Poly_voyager_4300_uc_series@2x.jpg`,
-  'poly-voyager-5200': `${HP}/headsets/Poly_voyager_5200_series@2x.jpg`,
-  'poly-voyager-focus-2': `${HP}/headsets/Poly_voyager_focus_2_desktop@2x.jpg`,
-  'poly-savi-7310': `${HP}/headsets/Poly_savi_7300_uc_series_desktop@2x.jpg`,
-  'poly-encorepro-710': `${HP}/headsets/Poly_encore_pro_700_series_desktop@2x.jpg`,
-}

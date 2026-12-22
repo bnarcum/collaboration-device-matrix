@@ -125,7 +125,7 @@ DEVICE_TOKENS: dict[str, list[str]] = {
 def parse_devices(ts_source: str) -> list[dict]:
     """Return list of {id, raw, fields} dicts in declaration order."""
     devices_match = re.search(
-        r"export const DEVICES\s*:\s*Device\[\]\s*=\s*\[",
+        r"export const (?:CISCO_)?DEVICES\s*:\s*Device\[\]\s*=\s*\[",
         ts_source,
     )
     if not devices_match:

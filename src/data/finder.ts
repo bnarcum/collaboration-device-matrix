@@ -34,7 +34,7 @@ export const FINDER_QUESTIONS = [
     options: [
       { label: 'Anything', value: undefined, hint: 'Show me all matches' },
       { label: 'Room system', value: 'room' as Category, hint: 'Bars, boards, kits' },
-      { label: 'Desk device', value: 'desk' as Category, hint: 'Desk, Desk Pro, Mini' },
+      { label: 'Desk device', value: 'desk' as Category, hint: 'Desk, Desk Pro G2' },
       {
         label: 'Camera',
         value: 'camera' as Category,

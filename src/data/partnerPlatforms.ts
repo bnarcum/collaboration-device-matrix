@@ -1,0 +1,85 @@
+import type { DevicePlatforms } from './types'
+
+/**
+ * Explicit meeting-platform support map for Logitech, Poly, and Neat devices.
+ * Keeps platform filtering and Compare rows accurate instead of relying on
+ * regex inference over free-text `software` arrays.
+ */
+export const PARTNER_DEVICE_PLATFORMS: Readonly<Record<string, DevicePlatforms>> = {
+  // ── Logitech (22) ──
+  'logitech-rally-bar': { teams: 'mtr', zoom: 'zoom-native', google: 'meet-native' },
+  'logitech-rally-bar-2': { teams: 'mtr', zoom: 'zoom-native', google: 'meet-native' },
+  'logitech-rally-bar-mini': { teams: 'mtr', zoom: 'zoom-native' },
+  'logitech-rally-bar-huddle': { teams: 'mtr', zoom: 'zoom-native', google: 'meet-native' },
+  'logitech-rally-plus': { teams: 'mtr', zoom: 'zoom-native', google: 'meet-native' },
+  'logitech-rally-board-65': { teams: 'mtr', zoom: 'zoom-native', google: 'meet-native' },
+  'logitech-meetup': { teams: 'app', zoom: 'app', google: 'app' },
+  'logitech-meetup-2': { teams: 'app', zoom: 'app', google: 'app' },
+  'logitech-rally-camera': { teams: 'app', zoom: 'app', google: 'app' },
+  'logitech-rally-ai-camera': { teams: 'mtr', zoom: 'zoom-native' },
+  'logitech-rally-ai-camera-pro': { teams: 'mtr', zoom: 'zoom-native' },
+  'logitech-sight': { teams: 'mtr', zoom: 'zoom-native' },
+  'logitech-scribe': { teams: 'mtr', zoom: 'zoom-native' },
+  'logitech-tap-ip': { teams: 'teams-console', zoom: 'zoom-native' },
+  'logitech-tap-ip-2': { teams: 'teams-console', zoom: 'zoom-native', google: 'meet-native' },
+  'logitech-tap-usb': { teams: 'teams-console', zoom: 'zoom-native' },
+  'logitech-tap-scheduler': { teams: 'teams-panel', zoom: 'zoom-native', google: 'app' },
+  'logitech-tap-scheduler-2': { teams: 'teams-panel', zoom: 'zoom-native' },
+  'logitech-zone-wired-2': { teams: 'app', zoom: 'app', google: 'app' },
+  'logitech-zone-wireless-2': { teams: 'app', zoom: 'app', google: 'app' },
+  'logitech-zone-vibe-wireless': { teams: 'app', zoom: 'app' },
+  'logitech-zone-true-wireless': { teams: 'app', zoom: 'app', google: 'app' },
+
+  // ── Poly Studio (14) ──
+  'poly-studio-x30': { teams: 'mtr', zoom: 'zoom-native', google: 'meet-native' },
+  'poly-studio-x32': { teams: 'mtr', zoom: 'zoom-native', google: 'meet-native' },
+  'poly-studio-x50': { teams: 'mtr', zoom: 'zoom-native' },
+  'poly-studio-x52': { teams: 'mtr', zoom: 'zoom-native', google: 'meet-native' },
+  'poly-studio-x70': { teams: 'mtr', zoom: 'zoom-native', google: 'meet-native' },
+  'poly-studio-x72': { teams: 'mtr', zoom: 'zoom-native' },
+  'poly-studio-v12': { teams: 'mtr', zoom: 'zoom-native' },
+  'poly-studio-v52': { teams: 'mtr', zoom: 'zoom-native' },
+  'poly-studio-v72': { teams: 'mtr', zoom: 'zoom-native' },
+  'poly-studio-g62': { teams: 'mtr', zoom: 'zoom-native' },
+  'poly-studio-e70': { teams: 'mtr', zoom: 'zoom-native' },
+  'poly-studio-e60': { teams: 'mtr', zoom: 'zoom-native' },
+  'poly-studio-p15': { teams: 'app', zoom: 'app', google: 'app' },
+  'poly-tc10': { teams: 'teams-console', zoom: 'zoom-native' },
+
+  // ── Poly Voice & Headsets (23) ──
+  'poly-edge-b10': { teams: 'app', zoom: 'app' },
+  'poly-edge-b20': { teams: 'app', zoom: 'app' },
+  'poly-edge-b30': { teams: 'app', zoom: 'app' },
+  'poly-edge-e100': { teams: 'app', zoom: 'app' },
+  'poly-edge-e350': { teams: 'app', zoom: 'app' },
+  'poly-edge-e550': { teams: 'app', zoom: 'app' },
+  'poly-ccx-400': { teams: 'app', zoom: 'app' },
+  'poly-ccx-505': { teams: 'app', zoom: 'app' },
+  'poly-ccx-600': { teams: 'app', zoom: 'app' },
+  'poly-ccx-700': { teams: 'app', zoom: 'app' },
+  'poly-trio-c60': { teams: 'app', zoom: 'app' },
+  'poly-trio-8300': { teams: 'app', zoom: 'app' },
+  'poly-trio-8500': { teams: 'app', zoom: 'app' },
+  'poly-trio-8800': { teams: 'app', zoom: 'app' },
+  'poly-blackwire-5200': { teams: 'app', zoom: 'app' },
+  'poly-blackwire-8225': { teams: 'app', zoom: 'app' },
+  'poly-mission-800': { teams: 'app', zoom: 'app', google: 'app' },
+  'poly-voyager-4300': { teams: 'app', zoom: 'app' },
+  'poly-voyager-5200': { teams: 'app', zoom: 'app' },
+  'poly-voyager-focus-2': { teams: 'app', zoom: 'app' },
+  'poly-focus-6': { teams: 'app', zoom: 'app', google: 'app' },
+  'poly-savi-7310': { teams: 'app', zoom: 'app' },
+  'poly-encorepro-710': {},
+
+  // ── Neat (10) ──
+  'neat-bar': { teams: 'app', zoom: 'app', google: 'app' },
+  'neat-bar-gen2': { teams: 'mtr', zoom: 'zoom-native', google: 'meet-native' },
+  'neat-bar-pro': { teams: 'mtr', zoom: 'zoom-native', google: 'meet-native' },
+  'neat-board-32': { google: 'meet-native' },
+  'neat-board-50': { teams: 'mtr', zoom: 'zoom-native' },
+  'neat-board-pro': { teams: 'mtr', zoom: 'zoom-native', google: 'meet-native' },
+  'neat-pad': { teams: 'teams-console', zoom: 'zoom-native' },
+  'neat-pad-pro': { google: 'meet-native' },
+  'neat-frame': { teams: 'app', zoom: 'app' },
+  'neat-center': { teams: 'mtr', zoom: 'zoom-native' },
+}

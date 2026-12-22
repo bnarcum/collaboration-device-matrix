@@ -13,8 +13,18 @@ export type PlatformSupportLevel =
   | 'vimt'
   | 'zoom-native'
   | 'zoom-sip'
+  | 'meet-native'
   | 'guest'
   | 'app'
+
+export type DeviceLifecycle = 'current' | 'superseded' | 'eos' | 'upcoming'
+
+export const LIFECYCLE_LABELS: Record<DeviceLifecycle, string> = {
+  current: 'Current',
+  superseded: 'Superseded',
+  eos: 'End of Sale',
+  upcoming: 'Upcoming',
+}
 
 export type DevicePlatforms = Partial<
   Record<MeetingPlatformId, PlatformSupportLevel>
@@ -77,6 +87,10 @@ export interface Device {
   software?: string[]
   /** Structured meeting-platform support; Cisco entries use official allowlists. */
   platforms?: DevicePlatforms
+  /** Optional product lifecycle status (omitted defaults to 'current'). */
+  lifecycle?: DeviceLifecycle
+  /** Optional YYYY-MM verification stamp; falls back to vendor.lastVerified. */
+  lastVerified?: string
   colors: DeviceColor[]
   surface: string
   shape: Shape

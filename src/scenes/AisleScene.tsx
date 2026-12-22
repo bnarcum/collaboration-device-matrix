@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import type { Category, Device } from '../data/types'
-import { CATEGORY_LABELS } from '../data/types'
+import { CATEGORY_LABELS, LIFECYCLE_LABELS, VENDOR_LABELS } from '../data/types'
 import { deviceImage } from '../data/deviceImages'
 import { useReducedMotion } from '../hooks/useReducedMotion'
 import { aisleProductImageRatios } from '../three/billboardSizing'
@@ -41,58 +41,62 @@ interface AisleSection {
 
 /**
  * 2D horizontal "aisle" view. A long studio-floor scroller with two
- * stacked shelves split into category bays. Replaces the 3D Showcase
- * scene — cutout product photos render as plain `<img>` tags that
- * visibly sit on CSS shelves, with contact shadows + selection glows.
+ * stacked shelves split into category bays.
  */
 export function AisleScene({ devices, selected, onSelect, filter }: Props) {
   const reducedMotion = useReducedMotion()
   const scrollerRef = useRef<HTMLDivElement | null>(null)
   const tileRefs = useRef<Map<string, HTMLElement>>(new Map())
+  const sectionRefs = useRef<Map<string, HTMLElement>>(new Map())
   const [canScrollLeft, setCanScrollLeft] = useState(false)
   const [canScrollRight, setCanScrollRight] = useState(false)
+  const [activeSectionId, setActiveSectionId] = useState<string | null>(null)
 
   const sections = useMemo(() => buildSections(devices, filter), [devices, filter])
 
-  /* ── Update chevron visibility on scroll ──────────────────────── */
-  const updateChevrons = useCallback(() => {
+  /* ── Update chevron visibility & active section on scroll ─────── */
+  const updateScrollState = useCallback(() => {
     const el = scrollerRef.current
     if (!el) return
     const max = el.scrollWidth - el.clientWidth
     setCanScrollLeft(el.scrollLeft > 1)
     setCanScrollRight(el.scrollLeft < max - 1)
-  }, [])
+
+    const viewMid = el.scrollLeft + el.clientWidth * 0.32
+    let current: string | null = sections[0]?.id ?? null
+    for (const s of sections) {
+      const node = sectionRefs.current.get(s.id)
+      if (!node) continue
+      if (node.offsetLeft <= viewMid) current = s.id
+    }
+    setActiveSectionId(current)
+  }, [sections])
 
   useEffect(() => {
-    updateChevrons()
+    updateScrollState()
     const el = scrollerRef.current
     if (!el) return
-    el.addEventListener('scroll', updateChevrons, { passive: true })
-    const ro = new ResizeObserver(updateChevrons)
+    el.addEventListener('scroll', updateScrollState, { passive: true })
+    const ro = new ResizeObserver(updateScrollState)
     ro.observe(el)
     return () => {
-      el.removeEventListener('scroll', updateChevrons)
+      el.removeEventListener('scroll', updateScrollState)
       ro.disconnect()
     }
-  }, [updateChevrons])
+  }, [updateScrollState])
 
-  // Re-check chevrons when the visible section list changes (filter/search).
   useEffect(() => {
-    // Defer one frame so the new content has laid out.
-    const id = requestAnimationFrame(updateChevrons)
+    const id = requestAnimationFrame(updateScrollState)
     return () => cancelAnimationFrame(id)
-  }, [sections, updateChevrons])
+  }, [sections, updateScrollState])
 
   /* ── Vertical wheel → horizontal scroll ───────────────────────── */
   useEffect(() => {
     const el = scrollerRef.current
     if (!el) return
     const onWheel = (e: WheelEvent) => {
-      // Touchpads and Magic Mouse already send horizontal deltas; defer
-      // to native handling for those so we don't double-up the velocity.
       if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) return
       if (e.deltaY === 0) return
-      // Modifier-held wheels (e.g. Cmd/Ctrl-zoom) should not be hijacked.
       if (e.ctrlKey || e.metaKey) return
       e.preventDefault()
       el.scrollLeft += e.deltaY
@@ -105,7 +109,6 @@ export function AisleScene({ devices, selected, onSelect, filter }: Props) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return
-      // Defer to App.tsx's peer-navigation handler when a device is open.
       if (selected) return
       const target = document.activeElement as HTMLElement | null
       const tag = target?.tagName?.toLowerCase()
@@ -154,13 +157,52 @@ export function AisleScene({ devices, selected, onSelect, filter }: Props) {
     [reducedMotion],
   )
 
+  const jumpToSection = useCallback(
+    (id: string) => {
+      const el = scrollerRef.current
+      const node = sectionRefs.current.get(id)
+      if (!el || !node) return
+      el.scrollTo({
+        left: Math.max(0, node.offsetLeft - 64),
+        behavior: reducedMotion ? 'auto' : 'smooth',
+      })
+    },
+    [reducedMotion],
+  )
+
   const registerTile = useCallback((id: string, node: HTMLElement | null) => {
     if (node) tileRefs.current.set(id, node)
     else tileRefs.current.delete(id)
   }, [])
 
+  const registerSection = useCallback((id: string, node: HTMLElement | null) => {
+    if (node) sectionRefs.current.set(id, node)
+    else sectionRefs.current.delete(id)
+  }, [])
+
   return (
     <div className="aisle-root" data-reduced-motion={reducedMotion ? 'true' : 'false'}>
+      {sections.length > 1 && (
+        <nav className="aisle-jump-nav" aria-label="Jump to aisle section">
+          {sections.map((s) => {
+            const count = s.tall
+              ? (s.full?.length ?? 0)
+              : s.top.length + s.bottom.length
+            return (
+              <button
+                key={s.id}
+                type="button"
+                className="aisle-jump-btn"
+                data-active={activeSectionId === s.id ? 'true' : 'false'}
+                onClick={() => jumpToSection(s.id)}
+              >
+                {s.label}
+                <span className="aisle-jump-count">{count}</span>
+              </button>
+            )
+          })}
+        </nav>
+      )}
       <div className="aisle-stage">
         <div className="aisle-scroller" ref={scrollerRef}>
           <div className="aisle-track">
@@ -176,6 +218,7 @@ export function AisleScene({ devices, selected, onSelect, filter }: Props) {
                   selectedId={selected?.id ?? null}
                   onSelect={onSelect}
                   registerTile={registerTile}
+                  registerSection={registerSection}
                 />
               ))
             )}
@@ -218,6 +261,7 @@ interface SectionViewProps {
   selectedId: string | null
   onSelect: (d: Device) => void
   registerTile: (id: string, node: HTMLElement | null) => void
+  registerSection: (id: string, node: HTMLElement | null) => void
 }
 
 function SectionView({
@@ -225,11 +269,18 @@ function SectionView({
   selectedId,
   onSelect,
   registerTile,
+  registerSection,
 }: SectionViewProps) {
+  const secRef = useCallback(
+    (node: HTMLElement | null) => registerSection(section.id, node),
+    [section.id, registerSection],
+  )
+
   if (section.tall) {
     const items = section.full ?? []
     return (
       <section
+        ref={secRef}
         className="aisle-section aisle-section--tall"
         aria-label={section.label}
       >
@@ -258,7 +309,7 @@ function SectionView({
   }
 
   return (
-    <section className="aisle-section" aria-label={section.label}>
+    <section ref={secRef} className="aisle-section" aria-label={section.label}>
       <div className="aisle-sign">{section.label}</div>
       <div className="aisle-shelves">
         <div className="aisle-shelf aisle-shelf--top">
@@ -326,6 +377,7 @@ function Tile({ device, size, selected, onSelect, registerTile }: TileProps) {
       className={`aisle-tile aisle-tile--${size}`}
       data-vendor={device.vendorId}
       data-shape={device.shape}
+      data-lifecycle={device.lifecycle ?? 'current'}
       data-aisle-sized={aisleSized ? 'true' : undefined}
       data-selected={selected ? 'true' : 'false'}
       style={
@@ -336,7 +388,7 @@ function Tile({ device, size, selected, onSelect, registerTile }: TileProps) {
             } as CSSProperties)
           : undefined
       }
-      aria-label={`${device.name} — ${device.family}`}
+      aria-label={`${VENDOR_LABELS[device.vendorId]} ${device.name} — ${device.family}`}
       onClick={() => onSelect(device)}
     >
       <span className="aisle-tile-glow" aria-hidden="true" />
@@ -357,6 +409,16 @@ function Tile({ device, size, selected, onSelect, registerTile }: TileProps) {
         )}
       </span>
       <span className="aisle-tile-caption">
+        <span className="aisle-tile-head">
+          <span className="aisle-tile-vendor" data-vendor={device.vendorId}>
+            {VENDOR_LABELS[device.vendorId]}
+          </span>
+          {device.lifecycle && device.lifecycle !== 'current' && (
+            <span className="lifecycle-pill" data-lifecycle={device.lifecycle}>
+              {LIFECYCLE_LABELS[device.lifecycle]}
+            </span>
+          )}
+        </span>
         <span className="aisle-tile-name">{device.name}</span>
         <span className="aisle-tile-meta">
           {device.family} · {device.formFactor}
@@ -368,25 +430,14 @@ function Tile({ device, size, selected, onSelect, registerTile }: TileProps) {
 
 /* ─────────────── grouping helpers ─────────────── */
 
-/** Approximate physical "volume" cue from the device.size triple. */
 function volume(d: Device): number {
   return d.size[0] * d.size[1] * d.size[2]
 }
 
-/**
- * Order: largest volume first → small last. Used to group big-on-left,
- * small-on-right within each shelf, and to split flagship vs. companion
- * across the top/bottom shelves.
- */
 function bySizeDesc(a: Device, b: Device): number {
   return volume(b) - volume(a)
 }
 
-/**
- * Split a sorted-largest-first device list into two shelves: bigger
- * (bottom) and smaller (top). For odd lengths the extra device goes
- * to the bottom shelf so the flagship rail stays denser.
- */
 function splitShelves(sorted: Device[]): { top: Device[]; bottom: Device[] } {
   const cutoff = Math.ceil(sorted.length / 2)
   const bottom = sorted.slice(0, cutoff)
@@ -394,24 +445,15 @@ function splitShelves(sorted: Device[]): { top: Device[]; bottom: Device[] } {
   return { top, bottom }
 }
 
-/**
- * Build the section list for the aisle. Devices have already been
- * filtered by the active category chip (when set); we just bucket the
- * remaining list by section vocabulary and skip empties so the aisle
- * never renders a sign over zero devices.
- */
 function buildSections(
   devices: Device[],
   filter: Category | 'all',
 ): AisleSection[] {
-  // Section vocabulary — left-to-right order intentionally puts the
-  // flagship displays (Boards, Bars, Kits) at the front of the aisle.
   const definitions: Array<{
     id: string
     category: Category
     label: string
     tall?: boolean
-    /** Returns true if this device belongs to this section. */
     match: (d: Device) => boolean
   }> = [
     {
@@ -482,7 +524,7 @@ function buildSections(
     {
       id: 'mics',
       category: 'peripheral',
-      label: 'Microphones',
+      label: 'Microphones & speakers',
       match: (d) => d.category === 'peripheral' && d.shape !== 'navigator',
     },
     {
@@ -495,9 +537,6 @@ function buildSections(
 
   const sections: AisleSection[] = []
   for (const def of definitions) {
-    // When a category chip is active, hide sections from other categories
-    // so the aisle reads as a single bay instead of forcing the user to
-    // scroll past empty signs.
     if (filter !== 'all' && def.category !== filter) continue
     const matched = devices.filter(def.match).slice().sort(bySizeDesc)
     if (matched.length === 0) continue

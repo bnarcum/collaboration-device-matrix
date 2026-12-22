@@ -1,6 +1,7 @@
 import type { Device, VendorId } from './types'
 import { VENDOR_ORDER } from './types'
 import { DEVICES_BY_ID } from './catalog'
+import { devicePlatforms } from './platforms'
 
 export interface SimilarPeer {
   device: Device
@@ -13,18 +14,19 @@ type CuratedLink = { id: string; reason: string }
 /** Editorial pairs — one analog per other vendor where the lineups overlap. */
 const CURATED: Record<string, CuratedLink[]> = {
   'room-bar': [
-    { id: 'logitech-rally-bar-mini', reason: 'Huddle / small video bar' },
-    { id: 'poly-studio-x50', reason: 'Huddle / small video bar' },
-    { id: 'neat-bar', reason: 'Huddle / small video bar' },
+    { id: 'logitech-rally-bar-huddle', reason: 'Huddle / small video bar' },
+    { id: 'poly-studio-x32', reason: 'Huddle / small video bar' },
+    { id: 'neat-bar-gen2', reason: 'Small-room video bar' },
   ],
   'room-bar-pro': [
     { id: 'logitech-rally-bar-2', reason: 'Medium-room video bar' },
-    { id: 'poly-studio-x70', reason: 'Medium-room video bar' },
+    { id: 'poly-studio-x52', reason: 'Medium-room video bar' },
     { id: 'neat-bar-pro', reason: 'Medium-room video bar' },
   ],
   'room-bar-byod': [
     { id: 'logitech-meetup-2', reason: 'BYOD / USB huddle bar' },
-    { id: 'poly-studio-x30', reason: 'Small-room all-in-one bar' },
+    { id: 'poly-studio-v12', reason: 'Small-room USB video bar' },
+    { id: 'neat-bar', reason: 'BYOD-only huddle bar' },
   ],
   'board-pro-g3-55': [
     { id: 'logitech-rally-board-65', reason: 'Interactive collaboration board' },
@@ -35,16 +37,16 @@ const CURATED: Record<string, CuratedLink[]> = {
     { id: 'neat-board-pro', reason: 'Large interactive board' },
   ],
   'room-kit-eq': [
-    { id: 'logitech-rally-bar', reason: 'Codec + bar room kit' },
+    { id: 'logitech-rally-bar-2', reason: 'Medium/large room system' },
     { id: 'poly-studio-x52', reason: 'Medium-room all-in-one' },
   ],
   'room-kit-eqx': [
     { id: 'logitech-rally-plus', reason: 'Large-room camera + codec kit' },
-    { id: 'poly-studio-x70', reason: 'Large-room video bar' },
+    { id: 'poly-studio-x72', reason: 'Large-room dual-camera bar' },
   ],
   'room-kit-pro-g2': [
     { id: 'logitech-rally-plus', reason: 'Large-room camera + codec kit' },
-    { id: 'poly-studio-x72', reason: 'Large-room video bar' },
+    { id: 'poly-studio-g62', reason: 'Integrator modular codec' },
   ],
   desk: [
     { id: 'poly-studio-p15', reason: 'Personal desk video device' },
@@ -70,7 +72,7 @@ const CURATED: Record<string, CuratedLink[]> = {
   ],
   'headset-560': [
     { id: 'logitech-zone-wired-2', reason: 'Wired office headset' },
-    { id: 'poly-blackwire-5200', reason: 'Wired office headset' },
+    { id: 'poly-mission-800', reason: 'Wired ANC USB-C headset' },
   ],
   'room-navigator-table': [
     { id: 'logitech-tap-ip-2', reason: 'Tabletop room controller' },
@@ -89,7 +91,9 @@ const CURATED: Record<string, CuratedLink[]> = {
     { id: 'logitech-rally-ai-camera', reason: 'Room PTZ camera' },
     { id: 'poly-studio-e70', reason: 'Room PTZ camera' },
   ],
-  'table-mic-pro': [{ id: 'neat-center', reason: 'Table intelligent microphone' }],
+  'table-mic-pro': [
+    { id: 'neat-center', reason: 'Center-of-room 360° camera & 16-mic array' },
+  ],
 }
 
 function curatedIndex(): Record<string, CuratedLink[]> {
@@ -120,9 +124,10 @@ function scorePeer(from: Device, to: Device): number {
   let score = 1
   if (from.shape === to.shape) score += 4
   score += overlapCount(from.roomSizes, to.roomSizes) * 2
-  const fromPlatforms = Object.keys(from.platforms ?? {})
-  const toPlatforms = Object.keys(to.platforms ?? {})
+  const fromPlatforms = Object.keys(devicePlatforms(from))
+  const toPlatforms = Object.keys(devicePlatforms(to))
   score += overlapCount(fromPlatforms, toPlatforms)
+  if (to.lifecycle === 'superseded' || to.lifecycle === 'eos') score -= 1.5
   return score
 }
 

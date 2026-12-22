@@ -58,9 +58,27 @@ IMAGE_SOURCES: dict[str, str] = {
         "video-conferencing/rally-ai-camera-pro/gallery-images/graphite/"
         "rally-ai-camera-pro-graphite-front-01.png"
     ),
+    "logitech-rally-bar-mini": (
+        "https://resource.logitech.com/content/dam/logitech/en/products/"
+        "video-conferencing/rally-bar-mini/buy/2026/gallery/"
+        "rally-bar-mini-front-angle-graphite-gallery-1.png"
+    ),
     "logitech-rally-bar-2": (
         "https://resource.logitech.com/content/dam/logitech/en/products/"
         "video-conferencing/rally-bar-2/gallery/rally-bar2-video-bar-graphite-gallery1.png"
+    ),
+    "logitech-tap-ip": (
+        "https://resource.logitech.com/content/dam/logitech/en/products/"
+        "video-conferencing/tap-ip/2026/gallery/tap-ip-gallery-graphite-1-new.png"
+    ),
+    "logitech-tap-usb": (
+        "https://resource.logitech.com/content/dam/logitech/en/products/"
+        "video-conferencing/tap/2026/gallery/tap-gallery-1.png"
+    ),
+    "logitech-tap-scheduler": (
+        "https://resource.logitech.com/content/dam/logitech/en/products/"
+        "video-conferencing/tap-scheduler/"
+        "logitech-tap-scheduler-gallery-graphite-1.png"
     ),
     "logitech-tap-ip-2": (
         "https://resource.logitech.com/content/dam/logitech/en/products/"
@@ -246,14 +264,10 @@ IMAGE_SOURCES: dict[str, str] = {
 # Logitech heroes extracted from official room-solution PDFs (scripts/sources/*.pdf)
 LOGITECH_PDF_HASHES: dict[str, str] = {
     "logitech-rally-bar": "1c90cf84a7",
-    "logitech-rally-bar-mini": "1c90cf84a7",
     "logitech-rally-plus": "abf2a6e02e",
     "logitech-rally-camera": "9ae771b7ff",
     "logitech-sight": "0236d2e6ab",
     "logitech-scribe": "617a472d34",
-    "logitech-tap-ip": "3794871772",
-    "logitech-tap-usb": "3794871772",
-    "logitech-tap-scheduler": "3794871772",
 }
 
 

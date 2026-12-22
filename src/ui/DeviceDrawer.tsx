@@ -1,7 +1,12 @@
 import { useMemo } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import type { Device } from '../data/types'
-import { CATEGORY_LABELS, ROOM_SIZE_LABELS, VENDOR_LABELS } from '../data/types'
+import {
+  CATEGORY_LABELS,
+  LIFECYCLE_LABELS,
+  ROOM_SIZE_LABELS,
+  VENDOR_LABELS,
+} from '../data/types'
 import { vendorConfig } from '../data/vendors'
 import { deviceImage } from '../data/deviceImages'
 import { deviceProductUrl } from '../data/deviceProductUrls'
@@ -49,6 +54,7 @@ export function DeviceDrawer({
     () => (device ? similarDevices(device, catalog) : []),
     [device, catalog],
   )
+  const verified = device?.lastVerified ?? vendor?.lastVerified
 
   return (
     <AnimatePresence>
@@ -73,12 +79,19 @@ export function DeviceDrawer({
           >
             <header className="drawer-header">
               <div>
-                <div className="tag">{CATEGORY_LABELS[device.category]}</div>
-                <div
-                  className="vendor-tag"
-                  data-vendor={device.vendorId}
-                >
-                  {VENDOR_LABELS[device.vendorId]}
+                <div className="drawer-badges">
+                  <span className="tag">{CATEGORY_LABELS[device.category]}</span>
+                  <span className="vendor-tag" data-vendor={device.vendorId}>
+                    {VENDOR_LABELS[device.vendorId]}
+                  </span>
+                  {device.lifecycle && device.lifecycle !== 'current' && (
+                    <span
+                      className="lifecycle-pill"
+                      data-lifecycle={device.lifecycle}
+                    >
+                      {LIFECYCLE_LABELS[device.lifecycle]}
+                    </span>
+                  )}
                 </div>
                 <h2>{device.name}</h2>
               </div>
@@ -93,6 +106,34 @@ export function DeviceDrawer({
                 <img src={deviceImage(device.id)} alt={device.name} />
               </div>
             )}
+
+            <div className="drawer-sticky-actions">
+              <button
+                type="button"
+                className="drawer-action-primary"
+                onClick={() => onToggleCompare(device)}
+                data-active={inCompare ? 'true' : 'false'}
+                disabled={!inCompare && !canAddCompare}
+                title={
+                  !inCompare && !canAddCompare
+                    ? 'Compare tray full — remove one to add'
+                    : ''
+                }
+              >
+                {inCompare ? '✓ In compare' : '＋ Add to compare'}
+              </button>
+              {productUrl && (
+                <a
+                  href={productUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="drawer-action-link"
+                  aria-label={`View official product page for ${device.name} (opens in a new tab)`}
+                >
+                  Product page ↗
+                </a>
+              )}
+            </div>
 
             <h4>Form factor</h4>
             <p className="spec">{device.formFactor}</p>
@@ -185,24 +226,6 @@ export function DeviceDrawer({
               {device.colors.map((c) => COLOR_LABELS[c]).join(' · ')}
             </p>
 
-            <div
-              style={{ display: 'flex', gap: 8, marginTop: 16, flexWrap: 'wrap' }}
-            >
-              <button
-                onClick={() => onToggleCompare(device)}
-                data-active={inCompare ? 'true' : 'false'}
-                disabled={!inCompare && !canAddCompare}
-                title={
-                  !inCompare && !canAddCompare
-                    ? 'Compare tray full — remove one to add'
-                    : ''
-                }
-              >
-                {inCompare ? '✓ In compare' : '＋ Add to compare'}
-              </button>
-              <button onClick={onClose}>Close</button>
-            </div>
-
             <div className="drawer-resource-links">
               {vendor.resourceLinks.map((link) => (
                 <a
@@ -226,19 +249,6 @@ export function DeviceDrawer({
               ))}
             </div>
 
-            {productUrl && (
-              <a
-                href={productUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="drawer-external-link drawer-product-page-link"
-                aria-label={`View official product page for ${device.name} (opens in a new tab)`}
-              >
-                <span aria-hidden>↗</span>
-                <span>View official product page ↗</span>
-              </a>
-            )}
-
             <p
               style={{
                 marginTop: 18,
@@ -256,7 +266,7 @@ export function DeviceDrawer({
               >
                 {vendor.name} website
               </a>
-              .
+              .{verified ? ` Specs verified ${verified}.` : ''}
             </p>
           </motion.aside>
         </>
@@ -282,7 +292,7 @@ function ComparedWith({
     <section className="compared" aria-label="Usually compared with">
       <h4>Usually compared with</h4>
       <p className="compared-note">
-        Closest analogs in the current catalog — not an official ranking.
+        Closest analogs across vendors — click to inspect or ＋ to compare.
       </p>
       <ul className="compared-list">
         {peers.map((peer) => {

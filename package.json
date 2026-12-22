@@ -10,7 +10,8 @@
     "preview": "vite preview",
     "verify:product-urls": "node scripts/verify-product-urls.mjs",
     "verify:images": "node scripts/verify-device-images.mjs",
-    "verify:brochure": "python3 scripts/audit-brochure-coverage.py"
+    "verify:brochure": "python3 scripts/audit-brochure-coverage.py",
+    "verify:freshness": "node scripts/verify-freshness.mjs"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^5.3.0",
