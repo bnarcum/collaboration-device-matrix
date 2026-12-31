@@ -4,12 +4,14 @@ import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import type { Device } from '../data/types'
 import { deviceImage, devicePhotoAspect } from '../data/deviceImages'
+import { deviceModel } from '../data/deviceModels'
 import { useReducedMotion } from '../hooks/useReducedMotion'
 import {
   DeviceFloatingLabel,
   shortShowroomName,
 } from '../ui/DeviceFloatingLabel'
 import { DeviceModel } from './DeviceModel'
+import { GlbDeviceModel, GlbErrorBoundary } from './GlbDeviceModel'
 import {
   categoryMinFootprint,
   estimateBillboardPlane,
@@ -54,6 +56,7 @@ export function DevicePedestal({
   const group = useRef<THREE.Group>(null)
   const baseY = position[1]
   const imageUrl = deviceImage(device.id)
+  const modelSpec = deviceModel(device.id)
   const prefersReducedMotion = useReducedMotion()
   const displaySize = useMemo(
     () => [device.size[0], device.size[1]] as [number, number],
@@ -72,7 +75,7 @@ export function DevicePedestal({
 
   useFrame((_, dt) => {
     if (!group.current) return
-    if (spin && !imageUrl && !prefersReducedMotion)
+    if (spin && (modelSpec || !imageUrl) && !prefersReducedMotion)
       group.current.rotation.y += dt * 0.25
     if (selected && !prefersReducedMotion) {
       group.current.position.y =
@@ -88,7 +91,8 @@ export function DevicePedestal({
   const labelEl = useRef<HTMLDivElement>(null)
   const labelHidden = useRef(false)
   const labelY =
-    (imageUrl ? planeH : device.size[1]) + (selected || hovered ? 0.07 : 0.03)
+    (imageUrl && !modelSpec ? planeH : device.size[1] * scale) +
+    (selected || hovered ? 0.07 : 0.03)
 
   useEffect(() => {
     const box = occluder.current
@@ -130,7 +134,69 @@ export function DevicePedestal({
         onHover?.(null)
       }}
     >
-      {imageUrl ? (
+      {modelSpec ? (
+        <>
+          <TronPlatform footprint={footprint} selected={selected} />
+          <mesh
+            ref={occluder}
+            position={[0, (device.size[1] * scale) / 2, 0]}
+            visible={false}
+          >
+            <boxGeometry
+              args={[
+                device.size[0] * scale,
+                device.size[1] * scale,
+                Math.max(0.25, device.size[2] * scale),
+              ]}
+            />
+            <meshBasicMaterial />
+          </mesh>
+          <GlbErrorBoundary
+            fallback={
+              imageUrl ? (
+                <group position={[0, planeH / 2, 0]}>
+                  <PhotoBillboard
+                    url={imageUrl}
+                    displaySize={displaySize}
+                    photoScale={device.photoScale}
+                    pedestalScale={scale}
+                    minFootprint={categoryMinFootprint(device) * scale}
+                    aspectHint={devicePhotoAspect(device.id)}
+                    selected={selected}
+                    onPlaneSize={onPlaneSize}
+                  />
+                </group>
+              ) : (
+                <group scale={scale} position={[0, device.size[1] / 2 + 0.02, 0]}>
+                  <DeviceModel device={device} highlighted={selected} />
+                </group>
+              )
+            }
+          >
+            <GlbDeviceModel
+              spec={modelSpec}
+              targetSize={device.size}
+              pedestalScale={scale}
+              fallback={
+                imageUrl ? (
+                  <group position={[0, planeH / 2, 0]}>
+                    <PhotoBillboard
+                      url={imageUrl}
+                      displaySize={displaySize}
+                      photoScale={device.photoScale}
+                      pedestalScale={scale}
+                      minFootprint={categoryMinFootprint(device) * scale}
+                      aspectHint={devicePhotoAspect(device.id)}
+                      selected={selected}
+                      onPlaneSize={onPlaneSize}
+                    />
+                  </group>
+                ) : null
+              }
+            />
+          </GlbErrorBoundary>
+        </>
+      ) : imageUrl ? (
         <>
           <TronPlatform footprint={footprint} selected={selected} />
           <Billboard position={[0, planeH / 2, 0]}>
