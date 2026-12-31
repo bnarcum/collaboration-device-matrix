@@ -10,6 +10,7 @@ import {
 import { vendorConfig } from '../data/vendors'
 import { deviceImage } from '../data/deviceImages'
 import { deviceProductUrl } from '../data/deviceProductUrls'
+import { deviceOfficial3DLinks } from '../data/device3dLinks'
 import {
   similarDevices,
   type SimilarPeer,
@@ -49,6 +50,7 @@ export function DeviceDrawer({
   onToggleCompare,
 }: Props) {
   const productUrl = device ? deviceProductUrl(device.id) : undefined
+  const official3DLinks = device ? deviceOfficial3DLinks(device) : []
   const vendor = device ? vendorConfig(device.vendorId) : null
   const peers = useMemo(
     () => (device ? similarDevices(device, catalog) : []),
@@ -133,6 +135,18 @@ export function DeviceDrawer({
                   Product page ↗
                 </a>
               )}
+              {official3DLinks.map((lnk) => (
+                <a
+                  key={lnk.label}
+                  href={lnk.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="drawer-action-link"
+                  title={lnk.title}
+                >
+                  {lnk.label}
+                </a>
+              ))}
             </div>
 
             <h4>Form factor</h4>
